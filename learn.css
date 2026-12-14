@@ -337,3 +337,51 @@ blockquote cite { display: block; font-family: var(--sans); font-style: normal; 
   .tr-hz { font-size: 2.8rem; }
 }
 @media (prefers-reduced-motion: reduce) { .is-training .tr-orb { animation: none; } }
+
+/* ---------- refresh: brand voice + motion ---------- */
+.learn-hero h1 { letter-spacing: -.03em; }
+.tabs button, .mode button { letter-spacing: .03em; }
+.tr-card__name, #tr-name, .wave h3, .doc-head h2 { text-transform: lowercase; }
+.report, .toc, .tabs, .tr-stat, .term, .tr-card, .mode, .search { box-shadow: inset 1px 1px 0 rgba(255,240,210,.05); }
+.r-num, .r-page, .tr-card__num, .tr-time, .tr-ears, .tr-hz, .tr-stat b, .feature__num, .doc-meta { font-variant-numeric: tabular-nums; }
+.tr-hz, .tr-stat b, .tr-time, .tr-ears { font-family: var(--mono); }
+.tr-hz { font-weight: 600; letter-spacing: -.04em; text-shadow: 0 0 28px rgba(243,154,91,.55); }
+.tr-stat b { font-size: 1.9rem; letter-spacing: -.03em; }
+.tr-card__num { font-family: var(--mono); font-size: 1rem; letter-spacing: .16em; }
+
+.tr-wave { display: block; width: 100%; height: 90px; margin: 1.4rem 0 -.6rem; }
+
+.tr-playbtn.is-playing { animation: orbpulse 2.4s ease-in-out infinite; }
+@keyframes orbpulse {
+  0%, 100% { box-shadow: 0 0 40px rgba(243,154,91,.42), 0 0 90px rgba(243,154,91,.14); }
+  50% { box-shadow: 0 0 64px rgba(243,154,91,.62), 0 0 140px rgba(243,154,91,.24); }
+}
+.is-training .tr-orb { box-shadow: 0 0 80px rgba(243,154,91,.35); }
+
+.tr-privacy { text-align: center; font-size: .8rem; color: var(--mist); margin: -.5rem 0 1.5rem; }
+.tr-clear {
+  background: none; border: 0; color: var(--gold); cursor: pointer; font-size: .8rem;
+  text-decoration: underline; text-underline-offset: 3px; padding: .2rem;
+}
+.tr-clear:hover { color: #fff; }
+
+/* tab panels fade in */
+.tabpanel:not([hidden]) { animation: panelIn .6s var(--ease) both; }
+@keyframes panelIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* staggered card entrance */
+.tr-card, .term, .exercise { animation: cardIn .7s var(--ease) both; }
+.tr-card:nth-child(2) { animation-delay: .05s; } .tr-card:nth-child(3) { animation-delay: .1s; }
+.tr-card:nth-child(4) { animation-delay: .15s; } .tr-card:nth-child(5) { animation-delay: .2s; }
+.tr-card:nth-child(6) { animation-delay: .25s; } .tr-card:nth-child(7) { animation-delay: .3s; }
+@keyframes cardIn { from { opacity: 0; transform: translateX(24px) scale(.97); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 760px) {
+  .learn-main { padding-top: calc(6rem + var(--safe-t)); }
+  .tr-stats { gap: .6rem; }
+  .tr-stat { min-width: 0; flex: 1; padding: .8rem; }
+  .tr-controls .btn { flex: 1; justify-content: center; }
+  .doc-head { align-items: stretch; }
+  .mode { width: 100%; justify-content: space-between; }
+  .mode button { flex: 1; padding: .45rem .5rem; }
+}

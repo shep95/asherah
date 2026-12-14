@@ -2,40 +2,53 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Learn — Asherah</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>learn · asherah</title>
   <meta name="description" content="Learn the Gateway Process: the 1983 US Army report in its original words and in plain English, plus beginner guides to every Wave." />
+  <meta name="theme-color" content="#1b1412" />
+  <meta name="color-scheme" content="dark" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="asherah" />
+  <meta property="og:title" content="learn · asherah" />
+  <meta property="og:image" content="assets/og.jpg" />
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="learn.css" />
 </head>
 <body class="learn">
+  <a class="skip" href="#main">skip to content</a>
   <div class="wallpaper" aria-hidden="true">
     <img src="assets/wallpaper.webp" alt="" />
+    <div class="mist mist--a"></div>
     <div class="wallpaper__shade wallpaper__shade--deep"></div>
+    <div class="scanlines"></div>
   </div>
 
   <header class="nav nav--solid">
     <a class="nav__brand" href="index.html">asherah</a>
-    <nav class="nav__links">
-      <a href="index.html#features">Features</a>
-      <a href="learn.html" aria-current="page">Learn</a>
-      <a href="index.html#download" class="btn btn--small">Get the app</a>
+    <nav class="nav__links" aria-label="main">
+      <a href="index.html#features">features</a>
+      <a href="learn.html" class="nav__keep" aria-current="page">learn</a>
+      <button class="btn btn--small" data-install hidden>install ↓</button>
     </nav>
   </header>
 
-  <main class="learn-main">
+  <main class="learn-main" id="main">
     <section class="learn-hero">
-      <p class="eyebrow">Learn</p>
-      <h1>The Gateway Process</h1>
-      <p class="hero__lead">Read the source in its own words, or switch to plain English. Same ideas, fewer big words.</p>
+      <p class="eyebrow fade d0">learn · the files</p>
+      <h1 data-split>the gateway process</h1>
+      <p class="hero__lead fade d4">read the source in its own words.<br /><span class="muted">or switch to plain english. same ideas, fewer big words.</span></p>
     </section>
 
     <div class="tabs" role="tablist" aria-label="Learning sections">
-      <button role="tab" id="tab-report" aria-controls="panel-report" aria-selected="true">The Army Report</button>
-      <button role="tab" id="tab-waves" aria-controls="panel-waves" aria-selected="false">The Waves</button>
-      <button role="tab" id="tab-training" aria-controls="panel-training" aria-selected="false">Training</button>
-      <button role="tab" id="tab-notes" aria-controls="panel-notes" aria-selected="false">Asher's Notes</button>
-      <button role="tab" id="tab-terms" aria-controls="panel-terms" aria-selected="false">Glossary</button>
+      <button role="tab" id="tab-report" aria-controls="panel-report" aria-selected="true">army report</button>
+      <button role="tab" id="tab-waves" aria-controls="panel-waves" aria-selected="false">the waves</button>
+      <button role="tab" id="tab-training" aria-controls="panel-training" aria-selected="false">training</button>
+      <button role="tab" id="tab-notes" aria-controls="panel-notes" aria-selected="false">asher’s notes</button>
+      <button role="tab" id="tab-terms" aria-controls="panel-terms" aria-selected="false">glossary</button>
     </div>
 
     <!-- Army report -->
@@ -46,13 +59,13 @@
           <p class="doc-meta">Lt. Col. Wayne M. McDonnell · US Army Intelligence and Security Command · 9 June 1983 · Declassified, public domain</p>
         </div>
         <div class="mode" role="radiogroup" aria-label="Reading mode">
-          <button role="radio" data-mode="original" aria-checked="false">Original</button>
-          <button role="radio" data-mode="simple" aria-checked="true">Plain English</button>
-          <button role="radio" data-mode="both" aria-checked="false">Side by side</button>
+          <button role="radio" data-mode="original" aria-checked="false">original</button>
+          <button role="radio" data-mode="simple" aria-checked="true">plain english</button>
+          <button role="radio" data-mode="both" aria-checked="false">side by side</button>
         </div>
       </div>
       <div class="doc-layout">
-        <nav class="toc" aria-label="Report sections"><p class="toc__title">Sections</p><ol id="toc"></ol></nav>
+        <nav class="toc" aria-label="Report sections"><p class="toc__title">sections</p><ol id="toc"></ol></nav>
         <div id="report" class="report mode-simple"></div>
       </div>
     </section>
@@ -76,9 +89,9 @@
           <p class="doc-meta" id="notes-meta"></p>
         </div>
         <div class="mode" role="radiogroup" aria-label="Reading mode">
-          <button role="radio" data-mode="original" aria-checked="false">Original</button>
-          <button role="radio" data-mode="simple" aria-checked="true">Plain English</button>
-          <button role="radio" data-mode="both" aria-checked="false">Side by side</button>
+          <button role="radio" data-mode="original" aria-checked="false">original</button>
+          <button role="radio" data-mode="simple" aria-checked="true">plain english</button>
+          <button role="radio" data-mode="both" aria-checked="false">side by side</button>
         </div>
       </div>
       <div id="notes" class="report notes mode-simple"></div>
@@ -86,16 +99,17 @@
 
     <!-- Glossary -->
     <section class="tabpanel" role="tabpanel" id="panel-terms" aria-labelledby="tab-terms" hidden>
-      <input id="term-search" class="search" type="search" placeholder="Search terms…" aria-label="Search terms" />
+      <input id="term-search" class="search" type="search" placeholder="search terms…" aria-label="Search terms" />
       <dl id="terms" class="terms"></dl>
     </section>
   </main>
 
   <footer class="footer">
     <span class="nav__brand">asherah</span>
-    <span>© 2026 Asherah. Stay still.</span>
+    <span class="muted">free · private · offline · © 2026</span>
   </footer>
 
+  <script src="main.js"></script>
   <script src="data/learn-data.js"></script>
   <script src="data/notes.js"></script>
   <script src="learn.js"></script>

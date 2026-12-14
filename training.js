@@ -3,7 +3,7 @@
   const T = window.TRAINING;
   if (!T) return;
   const $ = (s, el = document) => el.querySelector(s);
-  const esc = (s = '') => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (_) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -197,7 +197,7 @@
   const panel = $('#panel-training');
   panel.innerHTML = `
     <div class="tr-safety glass" id="tr-safety" hidden>
-      <h2>Before you start</h2>
+      <h2>before you start.</h2>
       <ul>
         <li><strong>Use stereo headphones.</strong> The left and right ears get different tones. Speakers won’t work.</li>
         <li><strong>Never listen while driving</strong> or doing anything that needs your attention.</li>
@@ -205,7 +205,7 @@
         <li>This is <strong>not medical treatment</strong>. Stop if you feel unwell.</li>
         <li>Keep the volume low. The tones are meant to be only just audible.</li>
       </ul>
-      <button class="btn" id="tr-accept">I understand, let’s go</button>
+      <button class="btn" id="tr-accept">i understand · begin →</button>
     </div>
 
     <div class="tr-stats" id="tr-stats"></div>
@@ -221,6 +221,7 @@
         <button class="tr-close" id="tr-close" aria-label="Close player">✕</button>
       </div>
 
+      <canvas class="tr-wave" id="tr-wave" aria-hidden="true"></canvas>
       <div class="tr-main">
         <div class="tr-orb-wrap">
           <svg class="tr-ring" viewBox="0 0 120 120" aria-hidden="true">
@@ -237,13 +238,13 @@
 
         <div class="tr-side">
           <p class="tr-stage" id="tr-stage">Ready</p>
-          <p class="tr-cue" id="tr-cue" aria-live="polite">Put your headphones on, then press play.</p>
+          <p class="tr-cue" id="tr-cue" aria-live="polite">headphones on · then press play</p>
           <div class="tr-ears">
             <span>L <b id="tr-l">–</b> Hz</span><span>R <b id="tr-r">–</b> Hz</span>
           </div>
           <div class="tr-controls">
-            <button class="btn" id="tr-play">▶ Play</button>
-            <button class="btn btn--ghost" id="tr-stop">■ Stop</button>
+            <button class="btn tr-playbtn" id="tr-play">▶ play</button>
+            <button class="btn btn--ghost" id="tr-stop">■ stop</button>
           </div>
         </div>
       </div>
@@ -252,16 +253,17 @@
     </div>
 
     <div class="tr-journal glass" id="tr-journal" hidden>
-      <h3>Session done</h3>
+      <h3>session done.</h3>
       <p>Write down anything you noticed: feelings, pictures, sounds, ideas. It’s only saved on this device.</p>
       <textarea id="tr-note" rows="4" placeholder="What did you notice?"></textarea>
-      <div class="tr-controls"><button class="btn" id="tr-save">Save</button><button class="btn btn--ghost" id="tr-skip">Skip</button></div>
+      <div class="tr-controls"><button class="btn" id="tr-save">save</button><button class="btn btn--ghost" id="tr-skip">skip</button></div>
     </div>
 
     <div class="tr-history glass" id="tr-history"></div>
+    <p class="tr-privacy">your journal and progress are stored only in this browser · <button class="tr-clear" id="tr-clear">delete my data</button></p>
 
     <details class="tr-data glass">
-      <summary>Where the numbers come from</summary>
+      <summary>where the numbers come from →</summary>
       <p>Every beat frequency below is taken from the uploaded files. Nothing is invented.</p>
       <ul>
         <li><strong>How the beat works:</strong> each ear gets a different tone, and the brain “hears” the difference. The Manual’s example is 100 Hz in one ear and 125 Hz in the other, making a 25 Hz beat. The Army report (¶7) uses a left ear 10 Hz below the right. Here the left ear plays the carrier tone (100 Hz by default, from the Manual) and the right ear plays carrier + beat.</li>
@@ -278,7 +280,7 @@
 
   const els = {};
   ['safety', 'accept', 'stats', 'grid', 'player', 'level', 'name', 'source', 'close', 'ring', 'orb', 'hz', 'time', 'stage', 'cue', 'l', 'r',
-    'play', 'stop', 'fixed', 'journal', 'note', 'save', 'skip', 'history']
+    'play', 'stop', 'fixed', 'wave', 'clear', 'journal', 'note', 'save', 'skip', 'history']
     .forEach((k) => { els[k] = $('#tr-' + k); });
   const RING = 2 * Math.PI * 54;
   els.ring.style.strokeDasharray = RING;
@@ -305,7 +307,7 @@
       const open = isOpen(s);
       const count = log.filter((e) => e.id === s.id && e.complete).length;
       const status = s.locked ? 'No data' : open ? (count ? `Done ×${count}` : 'Open') : `Finish ${byId[s.requires].name} first`;
-      return `<button class="tr-card ${open ? '' : 'is-locked'}" data-id="${s.id}" ${open ? '' : 'aria-disabled="true"'}>
+      return `<button class="tr-card lantern ${open ? '' : 'is-locked'}" data-id="${esc(s.id)}" ${open ? '' : 'aria-disabled="true"'}>
         <span class="tr-card__num">${String(i + 1).padStart(2, '0')}</span>
         <span class="tr-card__level">${esc(s.level)}</span>
         <span class="tr-card__name">${esc(s.name)}</span>
@@ -317,7 +319,7 @@
 
   function renderHistory() {
     const items = log.slice().reverse().slice(0, 12);
-    els.history.innerHTML = `<h3>Your journal</h3>` + (items.length
+    els.history.innerHTML = `<h3>your journal</h3>` + (items.length
       ? `<ul>${items.map((e) => `<li><span>${new Date(e.date).toLocaleDateString()} · ${esc(byId[e.id] ? byId[e.id].name : e.id)} · ${Math.round(e.minutes)} min${e.complete ? '' : ' (stopped early)'}</span>${e.note ? `<p>${esc(e.note)}</p>` : ''}</li>`).join('')}</ul>`
       : '<p class="empty">No sessions yet. Start with “Hemi-Sync Introduction”.</p>');
   }
@@ -330,8 +332,8 @@
     els.level.textContent = s.level; els.name.textContent = s.name; els.source.textContent = 'Source: ' + s.source;
     els.fixed.textContent = `${s.length} minutes · left ear ${T.carrier} Hz · fixed settings. ${s.lengthSource}`;
     els.stage.textContent = s.stages[0].label;
-    els.cue.textContent = 'Put your headphones on, then press play.';
-    els.play.textContent = '▶ Play';
+    els.cue.textContent = 'headphones on · then press play';
+    els.play.textContent = '▶ play';
     updateReadout(0);
     els.player.hidden = false; els.journal.hidden = true;
     els.player.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -385,7 +387,7 @@
     if (!cur) return;
     if (!store.get('asherah-safety', false)) { els.safety.hidden = false; els.safety.scrollIntoView({ behavior: 'smooth' }); return; }
     if (cur.running) { // pause
-      cur.running = false; engine.pause(); els.play.textContent = '▶ Resume';
+      cur.running = false; engine.pause(); els.play.textContent = '▶ resume'; els.play.classList.remove('is-playing');
       document.body.classList.remove('is-training'); return;
     }
     if (cur.elapsed > 0 && engine.ctx && engine.ctx.state === 'suspended' && !cur.ended) {
@@ -396,7 +398,8 @@
       engine.start({ carrier: FIXED.carrier, beat, mix: currentMix(), toneVol: FIXED.tones, bgVol: FIXED.background, volume: FIXED.master });
     }
     cur.running = true; cur.lastTick = performance.now();
-    els.play.textContent = '❚❚ Pause';
+    els.play.textContent = '❚❚ pause';
+    els.play.classList.add('is-playing');
     document.body.classList.add('is-training');
   }
 
@@ -408,7 +411,7 @@
     engine.stop(false);
     if ('speechSynthesis' in window) speechSynthesis.cancel();
     document.body.classList.remove('is-training');
-    els.play.textContent = '▶ Play';
+    els.play.textContent = '▶ play'; els.play.classList.remove('is-playing');
     if (wasActive && mins > 0.5) logSession(mins >= lengthSec() / 60 * 0.8, mins, showJournal);
     cur.elapsed = 0; cur.cueIdx = 0;
     updateReadout(0);
@@ -437,6 +440,50 @@
   els.save.addEventListener('click', () => { const i = +els.journal.dataset.idx; if (log[i]) { log[i].note = els.note.value.trim(); store.set('asherah-log', log); } els.journal.hidden = true; renderHistory(); });
   els.skip.addEventListener('click', () => { els.journal.hidden = true; });
 
+  els.clear.addEventListener('click', () => {
+    if (!confirm('delete your journal, progress and safety acknowledgement from this device?')) return;
+    if (cur) { cur.running = false; cur.elapsed = 0; engine.stop(true); document.body.classList.remove('is-training'); }
+    ['asherah-log', 'asherah-safety', 'asherah-settings', 'asherah-mode'].forEach((k) => { try { localStorage.removeItem(k); } catch (_) {} });
+    log = [];
+    els.player.hidden = true; els.journal.hidden = true;
+    renderStats(); renderGrid(); renderHistory();
+    if (window.asherahToast) window.asherahToast('deleted · nothing left on this device');
+  });
+
+  /* three-wave visualiser (from shepherd.freq): calm when idle, wider + faster while playing,
+     speed follows the current beat */
+  const cv = els.wave, cx = cv.getContext('2d');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let wt = 0, amp = 0.05;
+  const draw = () => {
+    if (!els.player.hidden) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = cv.clientWidth, h = cv.clientHeight;
+      if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cx.clearRect(0, 0, w, h);
+      const playing = cur && cur.running;
+      const beat = cur ? beatAt(cur.s, cur.elapsed / lengthSec()).beat : 7;
+      amp += ((playing ? 0.26 : 0.05) - amp) * 0.04;
+      wt += reduceMotion ? 0 : (playing ? 0.012 + beat * 0.0016 : 0.012);
+      [[1, 0.020, 1, 0, 'rgba(243,154,91,.85)', 1.6], [0.58, 0.013, 0.5, 1.2, 'rgba(243,154,91,.35)', 1.2], [0.28, 0.040, 1.52, 2.4, 'rgba(255,209,173,.22)', 1]]
+        .forEach(([k, f, sp, ph, col, lw]) => {
+          cx.beginPath();
+          for (let x = 0; x <= w; x += 2) {
+            const env = Math.sin(Math.PI * x / w);
+            const y = h / 2 + h * amp * k * env * Math.sin(f * x + wt * sp * 10 + ph);
+            x ? cx.lineTo(x, y) : cx.moveTo(x, y);
+          }
+          cx.strokeStyle = col; cx.lineWidth = lw; cx.stroke();
+        });
+    }
+    requestAnimationFrame(draw);
+  };
+  requestAnimationFrame(draw);
+
   renderStats(); renderGrid(); renderHistory();
-  window.__asherahTraining = { engine, beatAt, byId, seek: (sec) => { if (cur) cur.elapsed = sec; } };
+  // test hook: only on localhost/file, never on the live site
+  if (location.protocol === 'file:' || location.hostname === 'localhost') {
+    window.__asherahTraining = { engine, beatAt, byId, seek: (sec) => { if (cur) cur.elapsed = sec; } };
+  }
 })();

@@ -1,7 +1,7 @@
 (() => {
   const D = window.LEARN;
   const $ = (s, el = document) => el.querySelector(s);
-  const esc = (s = '') => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const paras = (text) => esc(text).split(/\n{2,}/).map((p) => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
 
@@ -23,8 +23,13 @@
       if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; n.focus(); showTab(n); }
     });
   });
-  const start = document.getElementById('tab-' + location.hash.slice(1));
+  const start = /^[a-z]+$/.test(location.hash.slice(1)) ? document.getElementById('tab-' + location.hash.slice(1)) : null;
   showTab(start || tabs[0], false);
+  window.addEventListener('hashchange', () => {
+    const h = location.hash.slice(1);
+    const t = /^[a-z]+$/.test(h) ? document.getElementById('tab-' + h) : null;
+    if (t) { showTab(t, false); document.querySelector('.tabs').scrollIntoView({ block: 'start' }); }
+  });
 
   /* ---------- Report ---------- */
   const report = $('#report');
@@ -73,7 +78,9 @@
   }
 
   const modeBtns = [...document.querySelectorAll('.mode button')];
+  const MODES = ['original', 'simple', 'both'];
   const setMode = (m) => {
+    if (!MODES.includes(m)) return;
     report.className = 'report mode-' + m;
     notesEl.className = 'report notes mode-' + m;
     modeBtns.forEach((b) => b.setAttribute('aria-checked', b.dataset.mode === m));
@@ -88,7 +95,7 @@
 
   const items = [...D.guides.waves, ...(D.guides.extras || [])];
   $('#wave-pills').innerHTML = items.map((w) =>
-    `<a href="#${w.id}" class="pill">${esc(w.wave ? `${w.wave}: ${w.name}` : w.title)}</a>`).join('');
+    `<a href="#${esc(w.id)}" class="pill">${esc(w.wave ? `${w.wave}: ${w.name}` : w.title)}</a>`).join('');
   $('#wave-pills').addEventListener('click', (e) => {
     const a = e.target.closest('a');
     if (!a) return;
@@ -112,7 +119,7 @@
       : `<div class="sections">${(w.sections || []).map((s) => `<h4>${esc(s.heading)}</h4><p>${esc(s.body)}</p>`).join('')}</div>`;
     const ideas = w.key_ideas && w.key_ideas.length
       ? `<div class="ideas"><h4>Key ideas</h4><ul>${w.key_ideas.map((k) => `<li>${esc(k)}</li>`).join('')}</ul></div>` : '';
-    return `<article class="glass wave" id="${w.id}">
+    return `<article class="glass lantern wave" id="${esc(w.id)}">
       <h3>${title}</h3>
       <p class="wave-summary">${esc(w.summary)}</p>
       ${body}${ideas}${quotes(w.quotes)}
