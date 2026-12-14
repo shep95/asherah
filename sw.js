@@ -1,5 +1,5 @@
 /* asherah service worker: offline-first for this site's own files only. */
-const VERSION = 'asherah-v1';
+const VERSION = 'asherah-v2';
 const CORE = [
   '/', '/index.html', '/learn.html', '/404.html',
   '/styles.css', '/learn.css', '/main.js', '/learn.js', '/training.js',

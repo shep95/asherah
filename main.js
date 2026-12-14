@@ -94,8 +94,15 @@
   }));
 
   /* offline support */
-  if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {}); });
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', () => {
+      const firstInstall = !navigator.serviceWorker.controller;
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+      navigator.serviceWorker.ready.then(() => {
+        document.documentElement.classList.add('is-offline-ready');
+        if (firstInstall) toast('saved for offline · works with no internet');
+      });
+    });
   }
   window.addEventListener('offline', () => toast('offline · everything still works'));
 })();

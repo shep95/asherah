@@ -23,7 +23,20 @@
       this.ctx = new AC();
       const c = this.ctx;
       this.master = c.createGain(); this.master.gain.value = 0;
-      this.master.connect(c.destination);
+      // iOS: treat as media playback so the silent switch doesn't mute it (Safari 16.4+)
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}
+      // Phones/tablets: send the mix through an <audio> element so it keeps playing
+      // with the screen locked and shows lock-screen controls. Desktop plays direct.
+      const mobile = matchMedia('(pointer: coarse)').matches;
+      if (mobile && c.createMediaStreamDestination) {
+        const dest = c.createMediaStreamDestination();
+        this.master.connect(dest);
+        this.el = new Audio();
+        this.el.srcObject = dest.stream;
+        this.el.setAttribute('playsinline', '');
+      } else {
+        this.master.connect(c.destination);
+      }
       this.toneBus = c.createGain(); this.toneBus.connect(this.master);
       this.bgBus = c.createGain(); this.bgBus.connect(this.master);
       this.noise = {
@@ -138,6 +151,7 @@
       this.stopped = false;
       const c = this.ctx;
       if (c.state === 'suspended') c.resume();
+      if (this.el) this.el.play().catch(() => {});
       this.toneBus.gain.value = toneVol;
       this.bgBus.gain.value = bgVol;
       this.startTones(carrier, beat);
@@ -148,8 +162,8 @@
       this.master.gain.linearRampToValueAtTime(volume, t + 4);
     }
     setVol(bus, v) { if (this.ctx) this[bus].gain.setTargetAtTime(v, this.ctx.currentTime, 0.1); }
-    pause() { if (this.ctx) this.ctx.suspend(); }
-    resume() { if (this.ctx) this.ctx.resume(); }
+    pause() { if (this.ctx) this.ctx.suspend(); if (this.el) this.el.pause(); }
+    resume() { if (this.ctx) this.ctx.resume(); if (this.el) this.el.play().catch(() => {}); }
     stop(now) {
       this.stopped = true;
       this.timers.forEach(clearTimeout); this.timers = [];
@@ -354,10 +368,48 @@
     return beat;
   }
 
+  // prefer an on-device english voice so cues still speak with no internet
+  let voiceCache = null;
+  function pickVoice() {
+    if (voiceCache) return voiceCache;
+    const vs = speechSynthesis.getVoices();
+    if (!vs.length) return null;
+    const en = vs.filter((v) => /^en/i.test(v.lang));
+    voiceCache = en.find((v) => v.localService && v.default) || en.find((v) => v.localService) || vs.find((v) => v.localService) || null;
+    return voiceCache;
+  }
+  if ('speechSynthesis' in window) speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', () => { voiceCache = null; });
+
+  /* keep the screen awake during a session, and show lock-screen controls */
+  let wakeLock = null;
+  async function holdAwake(on) {
+    try {
+      if (on && 'wakeLock' in navigator && !wakeLock) {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+      } else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+    } catch (_) { wakeLock = null; }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && cur && cur.running) holdAwake(true); });
+  function mediaSession(state) {
+    if (!('mediaSession' in navigator) || !cur) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: cur.s.name.toLowerCase(), artist: 'asherah · training', album: cur.s.level.toLowerCase(),
+        artwork: [{ src: '/assets/icons/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/assets/icons/icon-512.png', sizes: '512x512', type: 'image/png' }]
+      });
+      navigator.mediaSession.playbackState = state;
+      navigator.mediaSession.setActionHandler('play', () => { if (cur && !cur.running) play(); });
+      navigator.mediaSession.setActionHandler('pause', () => { if (cur && cur.running) play(); });
+      navigator.mediaSession.setActionHandler('stop', () => stopSession(true));
+    } catch (_) {}
+  }
+
   function speak(text) {
     if (!('speechSynthesis' in window)) return;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text); u.rate = 0.85; u.pitch = 0.95; u.volume = 0.8;
+    const v = pickVoice(); if (v) u.voice = v;
     speechSynthesis.speak(u);
   }
 
@@ -388,6 +440,7 @@
     if (!store.get('asherah-safety', false)) { els.safety.hidden = false; els.safety.scrollIntoView({ behavior: 'smooth' }); return; }
     if (cur.running) { // pause
       cur.running = false; engine.pause(); els.play.textContent = '▶ resume'; els.play.classList.remove('is-playing');
+      holdAwake(false); mediaSession('paused');
       document.body.classList.remove('is-training'); return;
     }
     if (cur.elapsed > 0 && engine.ctx && engine.ctx.state === 'suspended' && !cur.ended) {
@@ -400,6 +453,7 @@
     cur.running = true; cur.lastTick = performance.now();
     els.play.textContent = '❚❚ pause';
     els.play.classList.add('is-playing');
+    holdAwake(true); mediaSession('playing');
     document.body.classList.add('is-training');
   }
 
@@ -409,6 +463,7 @@
     const wasActive = cur.running || cur.elapsed > 0;
     cur.running = false; cur.ended = true;
     engine.stop(false);
+    holdAwake(false); mediaSession('none');
     if ('speechSynthesis' in window) speechSynthesis.cancel();
     document.body.classList.remove('is-training');
     els.play.textContent = '▶ play'; els.play.classList.remove('is-playing');
