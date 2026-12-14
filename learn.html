@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Learn — Asherah</title>
+  <meta name="description" content="Learn the Gateway Process: the 1983 US Army report in its original words and in plain English, plus beginner guides to every Wave." />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="learn.css" />
+</head>
+<body class="learn">
+  <div class="wallpaper" aria-hidden="true">
+    <img src="assets/wallpaper.webp" alt="" />
+    <div class="wallpaper__shade wallpaper__shade--deep"></div>
+  </div>
+
+  <header class="nav nav--solid">
+    <a class="nav__brand" href="index.html">asherah</a>
+    <nav class="nav__links">
+      <a href="index.html#features">Features</a>
+      <a href="learn.html" aria-current="page">Learn</a>
+      <a href="index.html#download" class="btn btn--small">Get the app</a>
+    </nav>
+  </header>
+
+  <main class="learn-main">
+    <section class="learn-hero">
+      <p class="eyebrow">Learn</p>
+      <h1>The Gateway Process</h1>
+      <p class="hero__lead">Read the source in its own words, or switch to plain English. Same ideas, fewer big words.</p>
+    </section>
+
+    <div class="tabs" role="tablist" aria-label="Learning sections">
+      <button role="tab" id="tab-report" aria-controls="panel-report" aria-selected="true">The Army Report</button>
+      <button role="tab" id="tab-waves" aria-controls="panel-waves" aria-selected="false">The Waves</button>
+      <button role="tab" id="tab-terms" aria-controls="panel-terms" aria-selected="false">Glossary</button>
+    </div>
+
+    <!-- Army report -->
+    <section class="tabpanel" role="tabpanel" id="panel-report" aria-labelledby="tab-report">
+      <div class="doc-head">
+        <div>
+          <h2>Analysis and Assessment of Gateway Process</h2>
+          <p class="doc-meta">Lt. Col. Wayne M. McDonnell · US Army Intelligence and Security Command · 9 June 1983 · Declassified, public domain</p>
+        </div>
+        <div class="mode" role="radiogroup" aria-label="Reading mode">
+          <button role="radio" data-mode="original" aria-checked="false">Original</button>
+          <button role="radio" data-mode="simple" aria-checked="true">Plain English</button>
+          <button role="radio" data-mode="both" aria-checked="false">Side by side</button>
+        </div>
+      </div>
+      <div class="doc-layout">
+        <nav class="toc" aria-label="Report sections"><p class="toc__title">Sections</p><ol id="toc"></ol></nav>
+        <div id="report" class="report mode-simple"></div>
+      </div>
+    </section>
+
+    <!-- Waves -->
+    <section class="tabpanel" role="tabpanel" id="panel-waves" aria-labelledby="tab-waves" hidden>
+      <div id="intro" class="glass intro"></div>
+      <div class="wave-pills" id="wave-pills"></div>
+      <div id="waves"></div>
+      <p class="credit">These guides are written in our own words to help beginners. The Gateway Experience recordings and booklets are © The Monroe Institute / Hemi-Sync®. Get the originals from them.</p>
+    </section>
+
+    <!-- Glossary -->
+    <section class="tabpanel" role="tabpanel" id="panel-terms" aria-labelledby="tab-terms" hidden>
+      <input id="term-search" class="search" type="search" placeholder="Search terms…" aria-label="Search terms" />
+      <dl id="terms" class="terms"></dl>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span class="nav__brand">asherah</span>
+    <span>© 2026 Asherah. Stay still.</span>
+  </footer>
+
+  <script src="data/learn-data.js"></script>
+  <script src="learn.js"></script>
+</body>
+</html>
