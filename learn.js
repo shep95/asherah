@@ -58,9 +58,24 @@
     document.querySelector(a.getAttribute('href')).scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
+  /* ---------- Asher's notes ---------- */
+  const N = window.NOTES;
+  const notesEl = $('#notes');
+  if (N) {
+    $('#notes-title').textContent = N.title;
+    $('#notes-meta').textContent = `${N.author} · ${N.source}`;
+    notesEl.innerHTML = N.blocks.map((b) => `
+      ${b.heading ? `<h3 class="r-heading">${esc(b.heading)}</h3>` : ''}
+      <article class="r-para">
+        <div class="r-orig">${b.num ? `<span class="r-num">${esc(b.num)}.</span>` : ''}${paras(b.original)}</div>
+        <div class="r-simple">${b.num ? `<span class="r-num">${esc(b.num)}.</span>` : ''}${paras(b.simple)}</div>
+      </article>`).join('');
+  }
+
   const modeBtns = [...document.querySelectorAll('.mode button')];
   const setMode = (m) => {
     report.className = 'report mode-' + m;
+    notesEl.className = 'report notes mode-' + m;
     modeBtns.forEach((b) => b.setAttribute('aria-checked', b.dataset.mode === m));
     try { localStorage.setItem('asherah-mode', m); } catch (_) {}
   };

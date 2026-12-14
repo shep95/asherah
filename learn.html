@@ -33,6 +33,7 @@
     <div class="tabs" role="tablist" aria-label="Learning sections">
       <button role="tab" id="tab-report" aria-controls="panel-report" aria-selected="true">The Army Report</button>
       <button role="tab" id="tab-waves" aria-controls="panel-waves" aria-selected="false">The Waves</button>
+      <button role="tab" id="tab-notes" aria-controls="panel-notes" aria-selected="false">Asher's Notes</button>
       <button role="tab" id="tab-terms" aria-controls="panel-terms" aria-selected="false">Glossary</button>
     </div>
 
@@ -63,6 +64,22 @@
       <p class="credit">These guides are written in our own words to help beginners. The Gateway Experience recordings and booklets are © The Monroe Institute / Hemi-Sync®. Get the originals from them.</p>
     </section>
 
+    <!-- Asher's notes -->
+    <section class="tabpanel" role="tabpanel" id="panel-notes" aria-labelledby="tab-notes" hidden>
+      <div class="doc-head">
+        <div>
+          <h2 id="notes-title"></h2>
+          <p class="doc-meta" id="notes-meta"></p>
+        </div>
+        <div class="mode" role="radiogroup" aria-label="Reading mode">
+          <button role="radio" data-mode="original" aria-checked="false">Original</button>
+          <button role="radio" data-mode="simple" aria-checked="true">Plain English</button>
+          <button role="radio" data-mode="both" aria-checked="false">Side by side</button>
+        </div>
+      </div>
+      <div id="notes" class="report notes mode-simple"></div>
+    </section>
+
     <!-- Glossary -->
     <section class="tabpanel" role="tabpanel" id="panel-terms" aria-labelledby="tab-terms" hidden>
       <input id="term-search" class="search" type="search" placeholder="Search terms…" aria-label="Search terms" />
@@ -76,6 +93,7 @@
   </footer>
 
   <script src="data/learn-data.js"></script>
+  <script src="data/notes.js"></script>
   <script src="learn.js"></script>
 </body>
 </html>

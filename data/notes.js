@@ -1,0 +1,33 @@
+window.NOTES = {
+  title: "How to activate your spiritual gifts",
+  author: "Asher Newton",
+  source: "Facebook post",
+  blocks: [
+    { heading: "The idea",
+      original: "how to activate your spiritual gifts. it is not manfestation, it is...",
+      simple: "This is about how to switch on your spiritual gifts. It isn't \"manifestation\" (just wishing for things until they show up). It comes down to three steps:" },
+    { num: "1", heading: "Awareness",
+      original: "awareness (of your energy field, your quantum mind, and that time is not real)",
+      simple: "Awareness. Notice the energy around and inside you, notice the deeper part of your mind (the \"quantum mind\"), and understand that time isn't as solid or real as it seems." },
+    { num: "2", heading: "Thought",
+      original: "thought (the place or ability you want to achieve, how to stop other spirits from showing your false infomation or giving you false spiritual powers)",
+      simple: "Thought. Decide clearly what place or ability you're aiming for. Also learn to protect yourself, so no other spirit can feed you false information or fake spiritual powers." },
+    { num: "3", heading: "Manipulating energy",
+      original: "manipluating energy it'self (using energy to gain supernatural abiliities or seeing the energy itself as a form of memory to show them the past, present, future in any location of the earth or universe)",
+      simple: "Working with energy itself. Use energy to build abilities beyond the normal, or treat energy like a kind of memory you can read, so it can show the past, the present or the future, anywhere on Earth or in the universe." },
+    { heading: "Not just affirmations",
+      original: "they want you to do \"affirmations\" but that now how you do it.",
+      simple: "The usual advice is to repeat \"affirmations\" (positive statements). But that isn't how it really works." },
+    { heading: "The three rules of the universe",
+      original: "you must follow three rules of the universe itself.",
+      simple: "Instead, follow three rules that the universe itself runs on:" },
+    { num: "1", original: "spiritual -> spiritual awareness",
+      simple: "Spiritual: first, become spiritually aware." },
+    { num: "2", original: "creative -> using that spiritual awareness to be creative with energy",
+      simple: "Creative: then use that awareness to create and shape things with energy." },
+    { num: "3", original: "material -> turning that creative intelligence into materialism",
+      simple: "Material: finally, turn what you created into something real in the physical world." },
+    { original: "the gateway files.",
+      simple: "This is based on the Gateway files, the 1983 Army report in the \"Army Report\" tab." }
+  ]
+};

@@ -237,3 +237,7 @@ blockquote cite { display: block; font-family: var(--sans); font-style: normal; 
   .tabs { top: 4rem; }
   .tabs button { padding: .5rem .8rem; font-size: .85rem; }
 }
+
+/* Asher's notes */
+.notes { max-width: 860px; }
+.notes .r-heading { margin-top: 1.6rem; }
