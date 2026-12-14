@@ -10,6 +10,8 @@
  *    30-40 CPS Beta range, so read as 28.773 Hz (Army report para 31).
  *  - Pink + white noise during relaxation (para 29), sea surf masking (para 7),
  *    rainfall (Lucid Dreaming booklet).
+ *  - Music: Wave V, "Music, verbal guidance, or subtle sound effects are combined with
+ *    Hemi-Sync signals"; the Manual's "Metamusic". Storm left / stream right is Asher's design.
  *  - Lucid Dreaming: 90-minute sleep cycle, cue about 1 h 26 min in (Lucid Dreaming booklet).
  *
  * Stages are fractions of the session length. Beats glide from `from` to `to`.
@@ -17,7 +19,7 @@
 window.TRAINING = {
   carrier: 100,   // Hz, left ear. Right ear = carrier + beat. From the Manual's 100 Hz example.
   // Fixed mix, not user-adjustable. Army report ¶7: tones "at a virtually subliminal, marginally audible level".
-  levels: { master: 0.6, tones: 0.12, background: 0.5 },
+  levels: { master: 0.85, tones: 0.28, background: 0.75 },
   sources: {
     beta: { hz: 30, ref: 'Army report ¶31: "30 to 40 CPS is considered to be the normal range for Beta"' },
     theta: { hz: '4–7', ref: 'Army report ¶3 & ¶7: "4-7 Hertz", brain moves "from the normal Beta to the Theta level"' },
@@ -33,7 +35,7 @@ window.TRAINING = {
       source: 'Army report ¶29: first exposure to the Hemi-Sync sounds, then step-by-step relaxation with pink and white noise added.',
       length: 30,
       lengthSource: 'Manual: the exercises run “thirty-to forty-five-minute”; several are named as thirty-minute exercises.',
-      background: { pink: 0.5, white: 0.15 },
+      background: { music: 0.9, pink: 0.18, white: 0.05, rainL: 0.35, thunderL: 0.5, streamR: 0.4 },
       stages: [
         { at: 0.00, from: 30, to: 30, label: 'Awake (Beta 30 Hz)' },
         { at: 0.10, from: 30, to: 7, label: 'Gliding down to Theta' },
@@ -62,7 +64,7 @@ window.TRAINING = {
       length: 30,
       lengthSource: 'Manual: the exercises run “thirty-to forty-five-minute”; several are named as thirty-minute exercises.',
       requires: 'intro',
-      background: { surf: 0.6, pink: 0.2 },
+      background: { music: 0.9, surf: 0.35, pink: 0.1, rainL: 0.35, thunderL: 0.5, streamR: 0.4 },
       stages: [
         { at: 0.00, from: 30, to: 30, label: 'Awake (Beta 30 Hz)' },
         { at: 0.06, from: 30, to: 7, label: 'Counting down to Focus 10' },
@@ -93,7 +95,7 @@ window.TRAINING = {
       length: 45,
       lengthSource: 'Manual: the exercises run “thirty-to forty-five-minute”. The advanced session uses the full 45.',
       requires: 'focus10',
-      background: { pink: 0.35, white: 0.1 },
+      background: { music: 0.9, pink: 0.15, white: 0.04, rainL: 0.35, thunderL: 0.5, streamR: 0.4 },
       stages: [
         { at: 0.00, from: 30, to: 30, label: 'Awake (Beta 30 Hz)' },
         { at: 0.05, from: 30, to: 7, label: 'Into Focus 10' },
@@ -123,7 +125,7 @@ window.TRAINING = {
       length: 90,
       lengthSource: 'Lucid Dreaming booklet: each exercise is one 90-minute sleep cycle.',
       requires: 'focus10',
-      background: { rain: 0.6 },
+      background: { music: { vol: 0.8, bar: 20, bright: 900, bellGap: 6 }, rain: 0.3, rainL: 0.3, thunderL: 0.35, streamR: 0.35 },
       stages: [
         { at: 0.00, from: 30, to: 30, label: 'Awake (Beta 30 Hz)' },
         { at: 0.03, from: 30, to: 7, label: 'Into Focus 10' },

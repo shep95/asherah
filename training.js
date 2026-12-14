@@ -89,7 +89,8 @@
     /* Background layers */
     startBackground(mix) {
       const c = this.ctx;
-      for (const [k, vol] of Object.entries(mix)) {
+      for (const [k, v] of Object.entries(mix)) {
+        const vol = typeof v === 'object' ? v.vol : v;
         if (!vol) continue;
         const g = c.createGain(); g.gain.value = vol;
         if (k === 'white' || k === 'pink') {
@@ -98,8 +99,156 @@
           this.surf(g, 0);
         } else if (k === 'rain') {
           this.rain(g, 0);
+        } else if (k === 'rainL') {
+          this.rain(g, -1);
+        } else if (k === 'thunderL') {
+          this.thunder(g, -1);
+        } else if (k === 'streamR') {
+          this.stream(g, 1);
+        } else if (k === 'music') {
+          this.music(g, typeof v === 'object' ? v : {});
         }
       }
+    }
+
+    /* reverb: generated impulse response, no files */
+    reverb(seconds = 4.5) {
+      const c = this.ctx; const len = Math.floor(c.sampleRate * seconds);
+      const ir = c.createBuffer(2, len, c.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
+      }
+      const cv = c.createConvolver(); cv.buffer = ir; return cv;
+    }
+
+    /* Metamusic: ambient music built on the carrier's harmonic series so it stays in tune with
+       the binaural tones. A slow pad moves through a chord progression, a soft bass holds the
+       root and bell notes play a gentle melody. The music is the same in both ears, so it never
+       adds a second beat. `opt` lets a track pick its key (root), speed and brightness. */
+    music(out, opt = {}) {
+      const c = this.ctx; out.connect(this.bgBus);
+      const root = opt.root || this.carrier || 100;
+      const bar = opt.bar || 14;            // seconds per chord
+      const wet = c.createGain(); wet.gain.value = 0.6;
+      const rv = this.reverb(); rv.connect(wet); wet.connect(out);
+      const dry = c.createGain(); dry.gain.value = 0.55; dry.connect(out);
+
+      // chord progression as ratios over the root (just intonation, harmonic series friendly)
+      const chords = opt.chords || [
+        [2, 5 / 2, 3, 4],          // I
+        [2, 8 / 3, 10 / 3, 4],     // IV
+        [9 / 4, 3, 15 / 4, 9 / 2], // V
+        [2, 12 / 5, 3, 18 / 5]     // vi
+      ];
+      const pad = c.createGain(); pad.gain.value = 0.0001;
+      pad.gain.setTargetAtTime(0.55, c.currentTime + 0.5, 3);
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = opt.bright || 1300; lp.Q.value = 0.5;
+      const sweep = c.createOscillator(); sweep.frequency.value = 0.03;
+      const sweepAmt = c.createGain(); sweepAmt.gain.value = 500; sweep.connect(sweepAmt); sweepAmt.connect(lp.frequency); sweep.start();
+      pad.connect(lp); lp.connect(dry); lp.connect(rv);
+      this.layers.push(sweep);
+      const voices = [];
+      chords[0].forEach((h, i) => {
+        [-5, 5].forEach((cents) => {
+          const o = c.createOscillator(); o.type = i === 0 ? 'triangle' : 'sawtooth';
+          o.frequency.value = root * h; o.detune.value = cents;
+          const g = c.createGain(); g.gain.value = (i === 0 ? 0.16 : 0.07);
+          const lfo = c.createOscillator(); lfo.frequency.value = 0.05 + Math.random() * 0.08;
+          const amt = c.createGain(); amt.gain.value = g.gain.value * 0.4; lfo.connect(amt); amt.connect(g.gain);
+          o.connect(g); g.connect(pad); o.start(); lfo.start();
+          this.layers.push(o, lfo); voices.push([o, i]);
+        });
+      });
+      // bass: the root itself, soft sine, breathing with each chord
+      const bass = c.createOscillator(); bass.type = 'sine'; bass.frequency.value = root;
+      const bg = c.createGain(); bg.gain.value = 0.0001; bass.connect(bg); bg.connect(dry); bass.start();
+      this.layers.push(bass);
+      const bassRoots = opt.bass || [1, 4 / 3, 3 / 2, 6 / 5 * 1];
+
+      let step = 0;
+      const change = () => {
+        if (!this.ctx || this.stopped) return;
+        const t = c.currentTime;
+        const ch = chords[step % chords.length];
+        voices.forEach(([o, i]) => o.frequency.setTargetAtTime(root * ch[i], t, 0.9));
+        const br = bassRoots[step % bassRoots.length];
+        bass.frequency.setTargetAtTime(root * br * (br > 1.3 ? 0.5 : 1), t, 0.6);
+        bg.gain.cancelScheduledValues(t);
+        bg.gain.setTargetAtTime(0.32, t, 0.8);
+        bg.gain.setTargetAtTime(0.18, t + bar * 0.6, 2);
+        step++;
+        this.timers.push(setTimeout(change, bar * 1000));
+      };
+      change();
+
+      // bells: a slow melody picked from the current chord, an octave or two above
+      const bell = () => {
+        if (!this.ctx || this.stopped) return;
+        const t = c.currentTime + 0.05;
+        const ch = chords[(step - 1 + chords.length) % chords.length];
+        const f = root * ch[Math.floor(Math.random() * ch.length)] * (Math.random() < 0.4 ? 4 : 2);
+        const g = c.createGain(); g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(opt.bell || 0.12, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 6);
+        [1, 2.76, 5.4].forEach((m, k) => {
+          const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f * m;
+          const og = c.createGain(); og.gain.value = [1, 0.22, 0.06][k];
+          o.connect(og); og.connect(g); o.start(t); o.stop(t + 6.5);
+        });
+        g.connect(dry); g.connect(rv);
+        const gap = opt.bellGap || 3.5;
+        this.timers.push(setTimeout(bell, (gap * 0.6 + Math.random() * gap) * 1000));
+      };
+      this.timers.push(setTimeout(bell, 2500));
+    }
+
+    thunder(out, pan) {
+      const c = this.ctx; out.connect(this.pan(pan));
+      const clap = () => {
+        if (!this.ctx || this.stopped) return;
+        const t = c.currentTime + 0.05;
+        const dur = 5 + Math.random() * 6;
+        const s = c.createBufferSource(); s.buffer = this.noise.brown; s.loop = true;
+        const lp = c.createBiquadFilter(); lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(700, t); lp.frequency.exponentialRampToValueAtTime(90, t + dur);
+        const g = c.createGain(); g.gain.setValueAtTime(0.0001, t);
+        const peak = 0.6 + Math.random() * 0.6;
+        g.gain.exponentialRampToValueAtTime(peak, t + 0.15 + Math.random() * 0.6);
+        let tt = t + 0.8;
+        while (tt < t + dur - 1) { g.gain.setTargetAtTime(peak * (0.25 + Math.random() * 0.7), tt, 0.25); tt += 0.4 + Math.random() * 1.1; }
+        g.gain.setTargetAtTime(0.0001, t + dur - 1, 0.6);
+        s.connect(lp); lp.connect(g); g.connect(out);
+        s.start(t, Math.random() * 3); s.stop(t + dur + 2);
+        this.timers.push(setTimeout(clap, (18 + Math.random() * 40) * 1000));
+      };
+      this.timers.push(setTimeout(clap, (4 + Math.random() * 8) * 1000));
+    }
+
+    stream(out, pan) {
+      const c = this.ctx; out.connect(this.pan(pan));
+      [['brown', 450, 0.5], ['pink', 1100, 0.35], ['pink', 2600, 0.15]].forEach(([k, f, v]) => {
+        const s = this.src(k);
+        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 0.9;
+        const lfo = c.createOscillator(); lfo.frequency.value = 0.15 + Math.random() * 0.3;
+        const d = c.createGain(); d.gain.value = f * 0.35; lfo.connect(d); d.connect(bp.frequency);
+        const g = c.createGain(); g.gain.value = v;
+        s.connect(bp); bp.connect(g); g.connect(out); lfo.start();
+        this.layers.push(s, lfo);
+      });
+      const bubble = () => {
+        if (!this.ctx || this.stopped) return;
+        const t = c.currentTime + 0.02;
+        const o = c.createOscillator(); o.type = 'sine';
+        const f0 = 350 + Math.random() * 900;
+        o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * (1.6 + Math.random()), t + 0.06);
+        const g = c.createGain(); g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(0.05 + Math.random() * 0.07, t + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0005, t + 0.07);
+        o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.1);
+        this.timers.push(setTimeout(bubble, 40 + Math.random() * 220));
+      };
+      bubble();
     }
     surf(out, pan) {
       const c = this.ctx; out.connect(this.pan(pan));
@@ -147,6 +296,7 @@
 
     start({ carrier, beat, mix, toneVol, bgVol, volume }) {
       this.init();
+      document.dispatchEvent(new CustomEvent('asherah:play', { detail: this }));
       this.stop(true);
       this.stopped = false;
       const c = this.ctx;
@@ -154,6 +304,7 @@
       if (this.el) this.el.play().catch(() => {});
       this.toneBus.gain.value = toneVol;
       this.bgBus.gain.value = bgVol;
+      this.carrier = carrier;
       this.startTones(carrier, beat);
       this.startBackground(mix);
       const t = c.currentTime;
@@ -180,8 +331,12 @@
     }
   }
 
+  window.AsherahEngine = Engine;
+
   /* ---------------- Session logic ---------------- */
   const engine = new Engine();
+  // only one thing plays at a time: if the Music tab starts, stop this session
+  document.addEventListener('asherah:play', (e) => { if (e.detail !== engine && cur && (cur.running || cur.elapsed > 0)) stopSession(false); });
   const sessions = T.sessions;
   const byId = Object.fromEntries(sessions.map((s) => [s.id, s]));
   let log = store.get('asherah-log', []);
@@ -217,7 +372,7 @@
         <li><strong>Never listen while driving</strong> or doing anything that needs your attention.</li>
         <li>If you have <strong>epilepsy or seizures</strong>, hearing problems, a heart or mental health condition, or take medication that affects the mind, <strong>talk to a doctor first.</strong></li>
         <li>This is <strong>not medical treatment</strong>. Stop if you feel unwell.</li>
-        <li>Keep the volume low. The tones are meant to be only just audible.</li>
+        <li>Start with your volume low and turn it up until the music feels comfortable.</li>
       </ul>
       <button class="btn" id="tr-accept">i understand · begin →</button>
     </div>
@@ -283,6 +438,8 @@
         <li><strong>How the beat works:</strong> each ear gets a different tone, and the brain “hears” the difference. The Manual’s example is 100 Hz in one ear and 125 Hz in the other, making a 25 Hz beat. The Army report (¶7) uses a left ear 10 Hz below the right. Here the left ear plays the carrier tone (100 Hz by default, from the Manual) and the right ear plays carrier + beat.</li>
         ${Object.values(T.sources).map((x) => `<li><strong>${esc(String(x.hz))} Hz:</strong> ${esc(x.ref)}</li>`).join('')}
         <li><strong>Volume:</strong> Army report ¶7: tones played “at a virtually subliminal, marginally audible level”.</li>
+        <li><strong>Music:</strong> Wave V: “Music, verbal guidance, or subtle sound effects are combined with Hemi-Sync signals.” The Manual calls this Metamusic. The music here is tuned to the 100 Hz carrier’s harmonics and is the same in both ears, so it never changes the beat.</li>
+        <li><strong>Storm and stream:</strong> rain and thunder in the left ear, flowing water in the right. This is Asher’s design, not from the files.</li>
         <li><strong>Backgrounds:</strong> pink and white noise (Army report ¶29), sea surf (¶7), rainfall (Lucid Dreaming booklet). Each session uses the one its source names.</li>
         <li><strong>Lengths:</strong> 30 and 45 minutes from the Manual (“thirty-to forty-five-minute” exercises), 90 minutes from the Lucid Dreaming booklet.</li>
         <li><strong>Voice:</strong> the recordings use spoken guidance, so every cue is read aloud.</li>

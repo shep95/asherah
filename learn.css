@@ -385,3 +385,62 @@ blockquote cite { display: block; font-family: var(--sans); font-style: normal; 
   .mode { width: 100%; justify-content: space-between; }
   .mode button { flex: 1; padding: .45rem .5rem; }
 }
+
+/* ---------------- Music tab ---------------- */
+.mu-player { position: relative; padding: 1.6rem 1.6rem 1.2rem; overflow: hidden; }
+.mu-vis { display: block; width: 100%; height: 150px; margin-bottom: 1rem; }
+.mu-now h2 { font-size: clamp(1.6rem, 4vw, 2.4rem); margin: .2rem 0 .3rem; letter-spacing: -.01em; }
+.mu-mood { color: var(--gold, #ffd1ad); opacity: .85; margin: 0; }
+.mu-beat { font-family: var(--mono, monospace); font-size: .75rem; opacity: .6; margin: .5rem 0 0; }
+.mu-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem; margin-top: 1.4rem; }
+.mu-time, .mu-ears { font-family: var(--mono, monospace); font-size: .8rem; opacity: .75; }
+.mu-ears { text-align: right; }
+.mu-controls { display: flex; align-items: center; gap: .8rem; }
+.mu-btn {
+  width: 48px; height: 48px; border-radius: 50%; border: 1px solid rgba(255,209,173,.25);
+  background: rgba(255,255,255,.04); color: inherit; font-size: 1rem; cursor: pointer;
+  transition: transform .2s, background .2s, border-color .2s;
+}
+.mu-btn:hover { background: rgba(243,154,91,.15); border-color: rgba(243,154,91,.6); transform: translateY(-1px); }
+.mu-btn:focus-visible { outline: 2px solid var(--ember, #f39a5b); outline-offset: 3px; }
+.mu-btn--play {
+  width: 72px; height: 72px; font-size: 1.4rem; border: 0; color: #1b1412;
+  background: radial-gradient(circle at 35% 30%, #ffd1ad, #f39a5b 60%, #c4612b);
+  box-shadow: 0 10px 40px -10px rgba(243,154,91,.7);
+}
+.mu-btn--play:hover { background: radial-gradient(circle at 35% 30%, #ffe2c9, #f6a76d 60%, #c4612b); }
+.mu-btn--play.is-playing { animation: orbpulse 2.4s ease-in-out infinite; }
+.mu-note { text-align: center; font-size: .75rem; opacity: .5; margin: 1rem 0 0; }
+
+.mu-list { list-style: none; padding: 0; margin: 1.2rem 0 0; display: grid; gap: .6rem; }
+.mu-track {
+  width: 100%; display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 1rem;
+  padding: .9rem 1.1rem; text-align: left; color: inherit; font: inherit; cursor: pointer;
+  border: 1px solid transparent; transition: transform .25s, border-color .25s, background .25s;
+}
+.mu-track:hover { transform: translateX(4px); border-color: rgba(243,154,91,.35); }
+.mu-track:focus-visible { outline: 2px solid var(--ember, #f39a5b); outline-offset: 2px; }
+.mu-track.is-current { border-color: rgba(243,154,91,.6); background: rgba(243,154,91,.08); }
+.mu-track__n { font-family: var(--mono, monospace); opacity: .5; font-size: .8rem; }
+.mu-track__t b { display: block; font-weight: 600; }
+.mu-track__t small { display: block; opacity: .6; font-size: .8rem; margin-top: .15rem; }
+.mu-track__hz { font-family: var(--mono, monospace); font-size: .75rem; opacity: .7; }
+.mu-eq { display: flex; gap: 3px; align-items: flex-end; height: 16px; width: 18px; opacity: 0; }
+.mu-eq i { width: 4px; height: 30%; background: var(--ember, #f39a5b); border-radius: 2px; }
+.mu-track.is-playing .mu-eq { opacity: 1; }
+.mu-track.is-playing .mu-eq i { animation: mueq .9s ease-in-out infinite alternate; }
+.mu-track.is-playing .mu-eq i:nth-child(2) { animation-delay: -.3s; }
+.mu-track.is-playing .mu-eq i:nth-child(3) { animation-delay: -.6s; }
+@keyframes mueq { to { height: 100%; } }
+
+@media (max-width: 560px) {
+  .mu-player { padding: 1.2rem 1rem 1rem; }
+  .mu-vis { height: 110px; }
+  .mu-bar { grid-template-columns: 1fr 1fr; }
+  .mu-controls { grid-column: 1 / -1; grid-row: 1; justify-content: center; }
+  .mu-track { grid-template-columns: auto 1fr auto; }
+  .mu-eq { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mu-btn--play.is-playing, .mu-track.is-playing .mu-eq i { animation: none; }
+}
