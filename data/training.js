@@ -15,7 +15,9 @@
  * Stages are fractions of the session length. Beats glide from `from` to `to`.
  */
 window.TRAINING = {
-  carrier: 100, // Hz, left ear. Right ear = carrier + beat. From the Manual's 100 Hz example.
+  carrier: 100,   // Hz, left ear. Right ear = carrier + beat. From the Manual's 100 Hz example.
+  // Fixed mix, not user-adjustable. Army report ¶7: tones "at a virtually subliminal, marginally audible level".
+  levels: { master: 0.6, tones: 0.12, background: 0.5 },
   sources: {
     beta: { hz: 30, ref: 'Army report ¶31: "30 to 40 CPS is considered to be the normal range for Beta"' },
     theta: { hz: '4–7', ref: 'Army report ¶3 & ¶7: "4-7 Hertz", brain moves "from the normal Beta to the Theta level"' },
@@ -29,8 +31,8 @@ window.TRAINING = {
       level: 'Start here',
       summary: 'Your first time with the tones. You go from normal waking Beta down to Theta while your body relaxes, then come back.',
       source: 'Army report ¶29: first exposure to the Hemi-Sync sounds, then step-by-step relaxation with pink and white noise added.',
-      lengths: [10, 20, 30],
-      defaultLength: 20,
+      length: 30,
+      lengthSource: 'Manual: the exercises run “thirty-to forty-five-minute”; several are named as thirty-minute exercises.',
       background: { pink: 0.5, white: 0.15 },
       stages: [
         { at: 0.00, from: 30, to: 30, label: 'Awake (Beta 30 Hz)' },
@@ -57,8 +59,8 @@ window.TRAINING = {
       level: 'Mind awake, body asleep',
       summary: 'The main Gateway state. You settle at about 7 Hz, the Theta edge where the report says the body resonates, with sea surf masking the tones.',
       source: 'Army report ¶7 (Beta → Theta), ¶9 and ¶32 (body resonance at about 7 Hz), ¶7 (sea surf used to mask the tones).',
-      lengths: [10, 20, 30, 45],
-      defaultLength: 30,
+      length: 30,
+      lengthSource: 'Manual: the exercises run “thirty-to forty-five-minute”; several are named as thirty-minute exercises.',
       requires: 'intro',
       background: { surf: 0.6, pink: 0.2 },
       stages: [
@@ -88,8 +90,8 @@ window.TRAINING = {
       level: 'Advanced',
       summary: 'Follows the report’s three conditions: deep body quiet at about 7 Hz, both sides of the brain in sync, then a lift to the 28.77 Hz Beta signal for a sharp, alert mind.',
       source: 'Army report ¶32: (1) body quiet with resonance at about 7 Hz, (2) hemispheres in sync, (3) right hemisphere raised to heightened alertness. ¶31: out-of-body tape uses Beta signals around 28.773 Hz.',
-      lengths: [20, 30, 45],
-      defaultLength: 30,
+      length: 45,
+      lengthSource: 'Manual: the exercises run “thirty-to forty-five-minute”. The advanced session uses the full 45.',
       requires: 'focus10',
       background: { pink: 0.35, white: 0.1 },
       stages: [
@@ -118,10 +120,9 @@ window.TRAINING = {
       level: 'Use at bedtime',
       summary: 'One 90-minute sleep cycle. You relax into Focus 10, rain sound carries you into Theta sleep, and at about 1 h 26 min a cue reminds you that you are dreaming.',
       source: 'Lucid Dreaming booklet: 90-minute exercises, sound of rainfall, reminder at about 1 hour 26 minutes when dreaming (REM) sleep begins. Army report ¶7: Theta is linked to sleep.',
-      lengths: [90],
-      defaultLength: 90,
+      length: 90,
+      lengthSource: 'Lucid Dreaming booklet: each exercise is one 90-minute sleep cycle.',
       requires: 'focus10',
-      fixedCueSeconds: true,
       background: { rain: 0.6 },
       stages: [
         { at: 0.00, from: 30, to: 30, label: 'Awake (Beta 30 Hz)' },
@@ -133,8 +134,8 @@ window.TRAINING = {
         { sec: 0, text: 'Lie down ready to sleep, headphones on. Decide what you want to dream about.' },
         { sec: 90, text: 'Count slowly from 1 to 10. Body asleep, mind awake.' },
         { sec: 300, text: 'Picture your dream scene. Walk into it. Feel it. Then let yourself drift with the rain.' },
-        { sec: 5160, text: 'You are dreaming now.', speak: true },
-        { sec: 5340, text: 'When you wake, write your dream down right away.' }
+        { sec: 5160, text: 'You are dreaming now.' },
+        { sec: 5340, text: 'Wake up fully now. Write your dream down right away.' }
       ]
     },
     {

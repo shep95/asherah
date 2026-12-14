@@ -9,14 +9,6 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
   };
 
-  const BACKGROUNDS = {
-    session: { label: 'Session default (from the files)' },
-    storm: { label: 'Storm left / Stream right', mix: { rainL: 0.7, thunderL: 0.8, streamR: 0.7 } },
-    surf: { label: 'Sea surf', mix: { surf: 0.6 } },
-    rain: { label: 'Rain', mix: { rain: 0.6 } },
-    pink: { label: 'Pink + white noise', mix: { pink: 0.5, white: 0.15 } },
-    none: { label: 'Tones only', mix: {} }
-  };
 
   /* ---------------- Audio engine ---------------- */
   class Engine {
@@ -93,12 +85,6 @@
           this.surf(g, 0);
         } else if (k === 'rain') {
           this.rain(g, 0);
-        } else if (k === 'rainL') {
-          this.rain(g, -1);
-        } else if (k === 'thunderL') {
-          this.thunder(g, -1);
-        } else if (k === 'streamR') {
-          this.stream(g, 1);
         }
       }
     }
@@ -144,58 +130,6 @@
         this.timers.push(setTimeout(drop, 60 + Math.random() * 120));
       };
       drop();
-    }
-    thunder(out, pan) {
-      const c = this.ctx; out.connect(this.pan(pan));
-      const clap = () => {
-        if (!this.ctx || this.stopped) return;
-        const t = c.currentTime + 0.05;
-        const dur = 5 + Math.random() * 6;
-        const s = c.createBufferSource(); s.buffer = this.noise.brown; s.loop = true;
-        const lp = c.createBiquadFilter(); lp.type = 'lowpass';
-        lp.frequency.setValueAtTime(700, t); lp.frequency.exponentialRampToValueAtTime(90, t + dur);
-        const g = c.createGain(); g.gain.setValueAtTime(0.0001, t);
-        const peak = 0.6 + Math.random() * 0.6;
-        g.gain.exponentialRampToValueAtTime(peak, t + 0.15 + Math.random() * 0.6);
-        // rolling rumbles
-        let tt = t + 0.8;
-        while (tt < t + dur - 1) {
-          g.gain.setTargetAtTime(peak * (0.25 + Math.random() * 0.7), tt, 0.25);
-          tt += 0.4 + Math.random() * 1.1;
-        }
-        g.gain.setTargetAtTime(0.0001, t + dur - 1, 0.6);
-        s.connect(lp); lp.connect(g); g.connect(out);
-        s.start(t, Math.random() * 3); s.stop(t + dur + 2);
-        this.timers.push(setTimeout(clap, (18 + Math.random() * 40) * 1000));
-      };
-      this.timers.push(setTimeout(clap, (4 + Math.random() * 8) * 1000));
-    }
-    stream(out, pan) {
-      const c = this.ctx; out.connect(this.pan(pan));
-      // rushing water: brown + pink through moving band-passes
-      [['brown', 450, 0.5], ['pink', 1100, 0.35], ['pink', 2600, 0.15]].forEach(([k, f, v]) => {
-        const s = this.src(k);
-        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 0.9;
-        const lfo = c.createOscillator(); lfo.frequency.value = 0.15 + Math.random() * 0.3;
-        const d = c.createGain(); d.gain.value = f * 0.35; lfo.connect(d); d.connect(bp.frequency);
-        const g = c.createGain(); g.gain.value = v;
-        s.connect(bp); bp.connect(g); g.connect(out); lfo.start();
-        this.layers.push(s, lfo);
-      });
-      // bubbles
-      const bubble = () => {
-        if (!this.ctx || this.stopped) return;
-        const t = c.currentTime + 0.02;
-        const o = c.createOscillator(); o.type = 'sine';
-        const f0 = 350 + Math.random() * 900;
-        o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * (1.6 + Math.random()), t + 0.06);
-        const g = c.createGain(); g.gain.setValueAtTime(0, t);
-        g.gain.linearRampToValueAtTime(0.05 + Math.random() * 0.07, t + 0.008);
-        g.gain.exponentialRampToValueAtTime(0.0005, t + 0.07);
-        o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.1);
-        this.timers.push(setTimeout(bubble, 40 + Math.random() * 220));
-      };
-      bubble();
     }
 
     start({ carrier, beat, mix, toneVol, bgVol, volume }) {
@@ -314,20 +248,7 @@
         </div>
       </div>
 
-      <div class="tr-settings">
-        <label>Length
-          <select id="tr-length"></select>
-        </label>
-        <label>Background
-          <select id="tr-bg">${Object.entries(BACKGROUNDS).map(([k, b]) => `<option value="${k}">${esc(b.label)}</option>`).join('')}</select>
-        </label>
-        <label>Volume <input type="range" id="tr-vol" min="0" max="1" step="0.01" value="0.6"></label>
-        <label>Tones <input type="range" id="tr-tone" min="0" max="0.6" step="0.01" value="0.12"></label>
-        <label>Background level <input type="range" id="tr-bgvol" min="0" max="1" step="0.01" value="0.5"></label>
-        <label>Left tone (carrier) <input type="range" id="tr-carrier" min="100" max="400" step="1"><span id="tr-carrier-v"></span></label>
-        <label class="tr-check"><input type="checkbox" id="tr-loop"> Loop the session</label>
-        <label class="tr-check"><input type="checkbox" id="tr-voice"> Read cues aloud</label>
-      </div>
+      <p class="tr-fixed" id="tr-fixed"></p>
     </div>
 
     <div class="tr-journal glass" id="tr-journal" hidden>
@@ -346,7 +267,10 @@
         <li><strong>How the beat works:</strong> each ear gets a different tone, and the brain “hears” the difference. The Manual’s example is 100 Hz in one ear and 125 Hz in the other, making a 25 Hz beat. The Army report (¶7) uses a left ear 10 Hz below the right. Here the left ear plays the carrier tone (100 Hz by default, from the Manual) and the right ear plays carrier + beat.</li>
         ${Object.values(T.sources).map((x) => `<li><strong>${esc(String(x.hz))} Hz:</strong> ${esc(x.ref)}</li>`).join('')}
         <li><strong>Volume:</strong> Army report ¶7: tones played “at a virtually subliminal, marginally audible level”.</li>
-        <li><strong>Backgrounds:</strong> pink and white noise (Army report ¶29), sea surf (¶7), rainfall (Lucid Dreaming booklet). “Storm left / Stream right” (rain and thunder in the left ear, flowing water in the right) is Asherah’s own design, not from the files.</li>
+        <li><strong>Backgrounds:</strong> pink and white noise (Army report ¶29), sea surf (¶7), rainfall (Lucid Dreaming booklet). Each session uses the one its source names.</li>
+        <li><strong>Lengths:</strong> 30 and 45 minutes from the Manual (“thirty-to forty-five-minute” exercises), 90 minutes from the Lucid Dreaming booklet.</li>
+        <li><strong>Voice:</strong> the recordings use spoken guidance, so every cue is read aloud.</li>
+        <li><strong>Everything is fixed.</strong> Tones, beats, background, mix and length are set by the data and can’t be changed.</li>
         <li><strong>Not in the files:</strong> any frequency for Focus 12, 15 or 21, so those sessions stay locked.</li>
       </ul>
     </details>
@@ -354,16 +278,12 @@
 
   const els = {};
   ['safety', 'accept', 'stats', 'grid', 'player', 'level', 'name', 'source', 'close', 'ring', 'orb', 'hz', 'time', 'stage', 'cue', 'l', 'r',
-    'play', 'stop', 'length', 'bg', 'vol', 'tone', 'bgvol', 'carrier', 'carrier-v', 'loop', 'voice', 'journal', 'note', 'save', 'skip', 'history']
+    'play', 'stop', 'fixed', 'journal', 'note', 'save', 'skip', 'history']
     .forEach((k) => { els[k] = $('#tr-' + k); });
   const RING = 2 * Math.PI * 54;
   els.ring.style.strokeDasharray = RING;
 
-  const settings = Object.assign({ vol: 0.6, tone: 0.12, bgvol: 0.5, carrier: T.carrier, loop: false, voice: false, bg: 'session' }, store.get('asherah-settings', {}));
-  els.vol.value = settings.vol; els.tone.value = settings.tone; els.bgvol.value = settings.bgvol;
-  els.carrier.value = settings.carrier; els['carrier-v'].textContent = settings.carrier + ' Hz';
-  els.loop.checked = settings.loop; els.voice.checked = settings.voice; els.bg.value = settings.bg;
-  const saveSettings = () => store.set('asherah-settings', settings);
+  const FIXED = { carrier: T.carrier, master: T.levels.master, tones: T.levels.tones, background: T.levels.background };
 
   function renderStats() {
     const complete = log.filter((e) => e.complete);
@@ -408,8 +328,7 @@
     if (cur && cur.running) stopSession(false);
     cur = { s, elapsed: 0, running: false, cueIdx: 0 };
     els.level.textContent = s.level; els.name.textContent = s.name; els.source.textContent = 'Source: ' + s.source;
-    els.length.innerHTML = s.lengths.map((m) => `<option value="${m}" ${m === s.defaultLength ? 'selected' : ''}>${m} min</option>`).join('');
-    els.length.disabled = s.lengths.length === 1;
+    els.fixed.textContent = `${s.length} minutes · left ear ${T.carrier} Hz · fixed settings. ${s.lengthSource}`;
     els.stage.textContent = s.stages[0].label;
     els.cue.textContent = 'Put your headphones on, then press play.';
     els.play.textContent = '▶ Play';
@@ -418,15 +337,12 @@
     els.player.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  function lengthSec() { return Number(els.length.value) * 60; }
-  function currentMix() {
-    if (settings.bg === 'session') return cur.s.background || {};
-    return BACKGROUNDS[settings.bg].mix;
-  }
+  function lengthSec() { return cur.s.length * 60; }
+  const currentMix = () => cur.s.background || {};
 
   function updateReadout(frac) {
     const { beat, label } = beatAt(cur.s, frac);
-    const car = Number(settings.carrier);
+    const car = FIXED.carrier;
     els.hz.textContent = beat < 10 ? beat.toFixed(1) : beat.toFixed(beat % 1 ? 2 : 0);
     els.l.textContent = car.toFixed(0);
     els.r.textContent = (car + beat).toFixed(beat % 1 ? 2 : 0);
@@ -437,7 +353,7 @@
   }
 
   function speak(text) {
-    if (!settings.voice || !('speechSynthesis' in window)) return;
+    if (!('speechSynthesis' in window)) return;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text); u.rate = 0.85; u.pitch = 0.95; u.volume = 0.8;
     speechSynthesis.speak(u);
@@ -449,14 +365,11 @@
     cur.elapsed += (now - cur.lastTick) / 1000; cur.lastTick = now;
     const L = lengthSec();
     if (cur.elapsed >= L) {
-      if (settings.loop) {
-        logSession(true, L / 60, false);
-        cur.elapsed = 0; cur.cueIdx = 0;
-      } else { finish(); return; }
+      finish(); return;
     }
     const frac = cur.elapsed / L;
     const beat = updateReadout(frac);
-    engine.setBeat(Number(settings.carrier), beat);
+    engine.setBeat(FIXED.carrier, beat);
     const cues = cur.s.cues;
     while (cur.cueIdx < cues.length && cueTime(cur.s, cues[cur.cueIdx], L) <= cur.elapsed) {
       const cue = cues[cur.cueIdx];
@@ -480,11 +393,10 @@
     } else {
       cur.elapsed = 0; cur.cueIdx = 0; cur.ended = false;
       const { beat } = beatAt(cur.s, 0);
-      engine.start({ carrier: Number(settings.carrier), beat, mix: currentMix(), toneVol: Number(settings.tone), bgVol: Number(settings.bgvol), volume: Number(settings.vol) });
+      engine.start({ carrier: FIXED.carrier, beat, mix: currentMix(), toneVol: FIXED.tones, bgVol: FIXED.background, volume: FIXED.master });
     }
     cur.running = true; cur.lastTick = performance.now();
     els.play.textContent = '❚❚ Pause';
-    els.length.disabled = true;
     document.body.classList.add('is-training');
   }
 
@@ -497,7 +409,6 @@
     if ('speechSynthesis' in window) speechSynthesis.cancel();
     document.body.classList.remove('is-training');
     els.play.textContent = '▶ Play';
-    els.length.disabled = cur.s.lengths.length === 1;
     if (wasActive && mins > 0.5) logSession(mins >= lengthSec() / 60 * 0.8, mins, showJournal);
     cur.elapsed = 0; cur.cueIdx = 0;
     updateReadout(0);
@@ -525,24 +436,6 @@
   els.close.addEventListener('click', () => { stopSession(false); els.player.hidden = true; });
   els.save.addEventListener('click', () => { const i = +els.journal.dataset.idx; if (log[i]) { log[i].note = els.note.value.trim(); store.set('asherah-log', log); } els.journal.hidden = true; renderHistory(); });
   els.skip.addEventListener('click', () => { els.journal.hidden = true; });
-  els.length.addEventListener('change', () => { if (cur) updateReadout(0); });
-  els.vol.addEventListener('input', () => { settings.vol = +els.vol.value; if (cur && cur.running) engine.master.gain.setTargetAtTime(settings.vol, engine.ctx.currentTime, 0.1); saveSettings(); });
-  els.tone.addEventListener('input', () => { settings.tone = +els.tone.value; engine.setVol('toneBus', settings.tone); saveSettings(); });
-  els.bgvol.addEventListener('input', () => { settings.bgvol = +els.bgvol.value; engine.setVol('bgBus', settings.bgvol); saveSettings(); });
-  els.carrier.addEventListener('input', () => { settings.carrier = +els.carrier.value; els['carrier-v'].textContent = settings.carrier + ' Hz'; if (cur) { const b = updateReadout(cur.elapsed / lengthSec()); engine.setBeat(settings.carrier, b); } saveSettings(); });
-  els.loop.addEventListener('change', () => { settings.loop = els.loop.checked; saveSettings(); });
-  els.voice.addEventListener('change', () => { settings.voice = els.voice.checked; saveSettings(); });
-  els.bg.addEventListener('change', () => {
-    settings.bg = els.bg.value; saveSettings();
-    if (cur && cur.running) { // swap background live
-      engine.stopped = true; engine.timers.forEach(clearTimeout); engine.timers = [];
-      const keep = [engine.left, engine.right];
-      engine.layers.filter((n) => !keep.includes(n)).forEach((n) => { try { n.stop(); } catch (_) {} });
-      engine.layers = keep; engine.stopped = false;
-      engine.bgBus.disconnect(); engine.bgBus = engine.ctx.createGain(); engine.bgBus.gain.value = settings.bgvol; engine.bgBus.connect(engine.master);
-      engine.startBackground(currentMix());
-    }
-  });
 
   renderStats(); renderGrid(); renderHistory();
   window.__asherahTraining = { engine, beatAt, byId, seek: (sec) => { if (cur) cur.elapsed = sec; } };

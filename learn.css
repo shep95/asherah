@@ -310,18 +310,7 @@ blockquote cite { display: block; font-family: var(--sans); font-style: normal; 
 .tr-controls .btn { cursor: pointer; border: 0; font: inherit; font-weight: 600; }
 .tr-controls .btn--ghost { border: 1px solid rgba(251,243,236,.5); }
 
-.tr-settings {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem 1.5rem;
-  padding-top: 1.5rem; border-top: 1px solid rgba(251,243,236,.1); font-size: .88rem; color: var(--mist);
-}
-.tr-settings label { display: flex; flex-direction: column; gap: .4rem; }
-.tr-settings .tr-check { flex-direction: row; align-items: center; gap: .6rem; }
-.tr-settings select {
-  font: inherit; color: var(--snow); background: rgba(27,20,18,.7); border: 1px solid var(--glass-border);
-  border-radius: 10px; padding: .5rem .7rem;
-}
-.tr-settings input[type="range"] { accent-color: var(--ember); width: 100%; }
-.tr-settings input[type="checkbox"] { accent-color: var(--ember); width: 1.1rem; height: 1.1rem; }
+.tr-fixed { padding-top: 1.2rem; border-top: 1px solid rgba(251,243,236,.1); font-size: .82rem; color: var(--mist); }
 
 .tr-journal h3, .tr-history h3 { font-family: var(--serif); font-weight: 400; font-size: 1.6rem; margin-bottom: .6rem; }
 .tr-journal p { color: var(--mist); margin-bottom: 1rem; }
