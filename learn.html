@@ -33,6 +33,7 @@
     <div class="tabs" role="tablist" aria-label="Learning sections">
       <button role="tab" id="tab-report" aria-controls="panel-report" aria-selected="true">The Army Report</button>
       <button role="tab" id="tab-waves" aria-controls="panel-waves" aria-selected="false">The Waves</button>
+      <button role="tab" id="tab-training" aria-controls="panel-training" aria-selected="false">Training</button>
       <button role="tab" id="tab-notes" aria-controls="panel-notes" aria-selected="false">Asher's Notes</button>
       <button role="tab" id="tab-terms" aria-controls="panel-terms" aria-selected="false">Glossary</button>
     </div>
@@ -63,6 +64,9 @@
       <div id="waves"></div>
       <p class="credit">These guides are written in our own words to help beginners. The Gateway Experience recordings and booklets are © The Monroe Institute / Hemi-Sync®. Get the originals from them.</p>
     </section>
+
+    <!-- Training -->
+    <section class="tabpanel" role="tabpanel" id="panel-training" aria-labelledby="tab-training" hidden></section>
 
     <!-- Asher's notes -->
     <section class="tabpanel" role="tabpanel" id="panel-notes" aria-labelledby="tab-notes" hidden>
@@ -95,5 +99,7 @@
   <script src="data/learn-data.js"></script>
   <script src="data/notes.js"></script>
   <script src="learn.js"></script>
+  <script src="data/training.js"></script>
+  <script src="training.js"></script>
 </body>
 </html>
