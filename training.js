@@ -15,7 +15,12 @@
     constructor() {
       this.ctx = null;
       this.layers = [];
-      this.timers = [];
+      this.timers = new Set();
+    }
+    /* setTimeout that forgets itself once it fires, so hours of looping don't pile up ids */
+    later(fn, ms) {
+      const id = setTimeout(() => { this.timers.delete(id); fn(); }, ms);
+      this.timers.add(id);
     }
     init() {
       if (this.ctx) return;
@@ -45,25 +50,30 @@
         brown: this.makeNoise('brown')
       };
     }
+    /* Noise buffers loop with no seam: we generate a little extra past the end and crossfade
+       it into the start, so the last sample flows straight into the first. */
     makeNoise(kind) {
-      const c = this.ctx; const len = c.sampleRate * 4;
-      const buf = c.createBuffer(1, len, c.sampleRate); const d = buf.getChannelData(0);
+      const c = this.ctx; const len = c.sampleRate * 8; const F = Math.floor(c.sampleRate * 0.5);
+      const g = new Float32Array(len + F);
       let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, last = 0;
-      for (let i = 0; i < len; i++) {
+      for (let i = 0; i < len + F; i++) {
         const w = Math.random() * 2 - 1;
-        if (kind === 'white') d[i] = w * 0.5;
+        if (kind === 'white') g[i] = w * 0.5;
         else if (kind === 'pink') {
           b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759;
           b2 = 0.969 * b2 + w * 0.153852; b3 = 0.8665 * b3 + w * 0.3104856;
           b4 = 0.55 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.016898;
-          d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11; b6 = w * 0.115926;
-        } else { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; }
+          g[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11; b6 = w * 0.115926;
+        } else { last = (last + 0.02 * w) / 1.02; g[i] = last * 3.5; }
       }
+      const buf = c.createBuffer(1, len, c.sampleRate); const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = g[i];
+      for (let i = 0; i < F; i++) { const x = (i / F) * Math.PI / 2; d[i] = g[i] * Math.sin(x) + g[len + i] * Math.cos(x); }
       return buf;
     }
     src(kind) {
       const s = this.ctx.createBufferSource(); s.buffer = this.noise[kind]; s.loop = true;
-      s.loopStart = Math.random(); s.start(0, Math.random() * 3); return s;
+      s.start(0, Math.random() * 7); return s;
     }
     pan(v) { const p = this.ctx.createStereoPanner(); p.pan.value = v; p.connect(this.bgBus); return p; }
 
@@ -178,7 +188,7 @@
         bg.gain.setTargetAtTime(0.32, t, 0.8);
         bg.gain.setTargetAtTime(0.18, t + bar * 0.6, 2);
         step++;
-        this.timers.push(setTimeout(change, bar * 1000));
+        this.later(change, bar * 1000);
       };
       change();
 
@@ -198,9 +208,9 @@
         });
         g.connect(dry); g.connect(rv);
         const gap = opt.bellGap || 3.5;
-        this.timers.push(setTimeout(bell, (gap * 0.6 + Math.random() * gap) * 1000));
+        this.later(bell, (gap * 0.6 + Math.random() * gap) * 1000);
       };
-      this.timers.push(setTimeout(bell, 2500));
+      this.later(bell, 2500);
     }
 
     thunder(out, pan) {
@@ -220,9 +230,9 @@
         g.gain.setTargetAtTime(0.0001, t + dur - 1, 0.6);
         s.connect(lp); lp.connect(g); g.connect(out);
         s.start(t, Math.random() * 3); s.stop(t + dur + 2);
-        this.timers.push(setTimeout(clap, (18 + Math.random() * 40) * 1000));
+        this.later(clap, (18 + Math.random() * 40) * 1000);
       };
-      this.timers.push(setTimeout(clap, (4 + Math.random() * 8) * 1000));
+      this.later(clap, (4 + Math.random() * 8) * 1000);
     }
 
     stream(out, pan) {
@@ -246,7 +256,7 @@
         g.gain.linearRampToValueAtTime(0.05 + Math.random() * 0.07, t + 0.008);
         g.gain.exponentialRampToValueAtTime(0.0005, t + 0.07);
         o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.1);
-        this.timers.push(setTimeout(bubble, 40 + Math.random() * 220));
+        this.later(bubble, 40 + Math.random() * 220);
       };
       bubble();
     }
@@ -289,7 +299,7 @@
           g.gain.exponentialRampToValueAtTime(0.001, t + 0.03 + Math.random() * 0.05);
           d.connect(f); f.connect(g); g.connect(out); d.start(t, Math.random() * 3, 0.1);
         }
-        this.timers.push(setTimeout(drop, 60 + Math.random() * 120));
+        this.later(drop, 60 + Math.random() * 120);
       };
       drop();
     }
@@ -317,7 +327,7 @@
     resume() { if (this.ctx) this.ctx.resume(); if (this.el) this.el.play().catch(() => {}); }
     stop(now) {
       this.stopped = true;
-      this.timers.forEach(clearTimeout); this.timers = [];
+      this.timers.forEach(clearTimeout); this.timers.clear();
       if (!this.ctx) return;
       const c = this.ctx; const t = c.currentTime;
       const layers = this.layers; this.layers = []; this.left = this.right = null;
